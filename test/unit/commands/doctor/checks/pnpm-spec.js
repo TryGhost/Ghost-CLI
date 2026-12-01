@@ -92,6 +92,7 @@ describe('Unit: Doctor Checks > pnpm', function () {
 
             expect(error).to.be.an.instanceOf(SystemError);
             expect(error.message).to.contain('pnpm is not installed');
+            expect(error.options.suggestion).to.equal('npm install -g pnpm@latest');
         });
     });
 });

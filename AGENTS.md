@@ -13,7 +13,7 @@ These instructions apply to the entire repository.
 
 ## Runtime And Tooling
 
-- Use Node.js `^20.11.1 || ^22.11.0 || ^24.0.0`.
+- Use Node.js `^22.13.0 || ^24.0.0 || ^26.0.0`.
 - Use `pnpm`; this repo is configured around `pnpm-lock.yaml` and `package.json` scripts.
 - Common validation commands:
   - `pnpm test`

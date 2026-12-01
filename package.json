@@ -36,7 +36,7 @@
     "release-notes": "node scripts/release-notes.js"
   },
   "engines": {
-    "node": "^22.13.0 || ^24.0.0"
+    "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
   },
   "preferGlobal": true,
   "dependencies": {
