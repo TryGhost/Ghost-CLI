@@ -5,8 +5,6 @@ const os = require('os');
 const ky = require('ky').default;
 const tar = require('tar');
 const path = require('path');
-const {Readable} = require('node:stream');
-const {pipeline} = require('node:stream/promises');
 
 const {
     errors: {CliError, ProcessError, SystemError}
@@ -61,7 +59,7 @@ async function install(ui) {
         // GitHub wraps the archive in a single `{user}-{repo}-{commit}` folder, strip it
         // so the acme.sh code ends up directly in acmeTmpDir. `strict` makes tar reject on
         // entry errors it would otherwise just warn about, rather than install a partial copy
-        await pipeline(Readable.fromWeb(response.body), tar.x({cwd: acmeTmpDir, strip: 1, strict: true}), {signal});
+        await tar.x({input: response.body, cwd: acmeTmpDir, strip: 1, strict: true});
 
         ui.logVerbose('ssl: installing acme.sh components', 'green');
 

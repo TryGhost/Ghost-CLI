@@ -34,7 +34,7 @@ function createTarball(dir, name, files, root = 'package') {
     const tarball = path.join(dir, name);
 
     // tar.c doesn't infer compression from the file name, so ask for it explicitly
-    tar.c({file: tarball, cwd: contents, sync: true, gzip: true}, fs.readdirSync(contents));
+    tar.createSync({file: tarball, cwd: contents, gzip: true}, fs.readdirSync(contents));
     return tarball;
 }
 

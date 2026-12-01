@@ -4,7 +4,6 @@ const sinon = require('sinon');
 const proxyquire = require('proxyquire').noCallThru();
 const os = require('os');
 const path = require('path');
-const {Writable} = require('stream');
 
 const modulePath = '../acme';
 
@@ -17,18 +16,14 @@ const acmeTmpDir = '/tmp/acme.sh-abc123';
  * given chunks, and a tar extractor that swallows them.
  */
 function stubDownload(chunks = ['acme tarball']) {
-    const fetchStub = sinon.stub(global, 'fetch').resolves({
-        ok: true,
-        body: ReadableStream.from(chunks)
+    const body = ReadableStream.from(chunks);
+    const fetchStub = sinon.stub(global, 'fetch').resolves({ok: true, body});
+    const extractStub = sinon.stub().callsFake(async ({input}) => {
+        // drain the download, so a failed stream rejects like it would in tar
+        await Array.fromAsync(input);
     });
-    const extractStub = sinon.stub().callsFake(
-        () =>
-            new Writable({
-                write: (chunk, encoding, cb) => cb()
-            })
-    );
 
-    return {fetchStub, extractStub};
+    return {fetchStub, extractStub, body};
 }
 
 /**
@@ -118,13 +113,8 @@ describe('Unit: Extensions > Nginx > Acme', function () {
             const logStub = sinon.stub();
             const sudoStub = sinon.stub().resolves();
 
-            // tar rejecting a bad entry surfaces as an error on the extract stream
-            extractStub.callsFake(
-                () =>
-                    new Writable({
-                        write: (chunk, encoding, cb) => cb(new Error('TAR_ENTRY_INVALID'))
-                    })
-            );
+            // tar rejecting a bad entry surfaces as a rejection from extract
+            extractStub.rejects(new Error('TAR_ENTRY_INVALID'));
 
             const acme = proxyquire(modulePath, {
                 ky: {default: kyStub},
@@ -191,7 +181,7 @@ describe('Unit: Extensions > Nginx > Acme', function () {
             const existsStub = sinon.stub().returns(false);
             const emptyStub = sinon.stub().resolves();
             const mkdtempStub = sinon.stub().resolves(acmeTmpDir);
-            const {fetchStub, extractStub} = stubDownload();
+            const {fetchStub, extractStub, body} = stubDownload();
             const logStub = sinon.stub();
             const sudoStub = sinon.stub().resolves();
 
@@ -212,7 +202,12 @@ describe('Unit: Extensions > Nginx > Acme', function () {
                 expect(fetchStub.args[0][0]).to.equal(dwUrl);
                 expect(fetchStub.args[0][1].signal).to.be.an.instanceof(AbortSignal);
                 expect(extractStub.calledOnce).to.be.true;
-                expect(extractStub.args[0][0]).to.deep.equal({cwd: acmeTmpDir, strip: 1, strict: true});
+                expect(extractStub.args[0][0]).to.deep.equal({
+                    input: body,
+                    cwd: acmeTmpDir,
+                    strip: 1,
+                    strict: true
+                });
                 expect(sudoStub.args[0][0]).to.deep.equal(['mkdir', '-p', '/etc/letsencrypt']);
                 expect(sudoStub.args[1][0]).to.deep.equal(['./acme.sh', '--install', '--home', '/etc/letsencrypt']);
                 expect(sudoStub.args[1][1]).to.deep.equal({cwd: acmeTmpDir});
