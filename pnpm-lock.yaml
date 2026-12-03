@@ -243,8 +243,8 @@ importers:
         specifier: 3.24.6
         version: 3.24.6(@types/node@26.6.11)
       node-stream-zip:
-        specifier: 1.16.0
-        version: 1.16.0
+        specifier: 1.17.0
+        version: 1.17.0
       ora:
         specifier: 10.0.0
         version: 10.0.0
@@ -1595,8 +1595,8 @@ packages:
     resolution: {integrity: sha512-BH7UHCRo/zHX0PT0oyz6RH0KZwkYo6TiSF5eJ3gg8lrvtSW6aKiNAXTmWUbHxmjMfvvrTT0ygl7/WM15XoAthg==}
     engines: {node: '>=22.20.0'}
 
-  node-stream-zip@1.16.0:
-    resolution: {integrity: sha512-ObaRrRoR8T68wF6suxHd7R4XQNamij6ZQHrwG7Dx1D2zeHcDNLsIOBcWrIwtDm7AsCXBguaPHgXhcjxDa2szrg==}
+  node-stream-zip@1.17.0:
+    resolution: {integrity: sha512-+jPSSbGsth/YEq/5DbqkE+egYT+LfcOYBwtq8ZMOSYzdsBgw9hmjHGyQb1cE6OWrYVaS3lmBTNTf/7vBR0G8nQ==}
     engines: {node: '>=0.12.0'}
 
   normalize-package-data@2.5.0:
@@ -3229,7 +3229,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  node-stream-zip@1.16.0: {}
+  node-stream-zip@1.17.0: {}
 
   normalize-package-data@2.5.0:
     dependencies:
