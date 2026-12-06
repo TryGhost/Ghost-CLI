@@ -273,8 +273,8 @@ importers:
         specifier: 2.2.6
         version: 2.2.6
       tar:
-        specifier: 8.1.0
-        version: 8.1.0
+        specifier: 8.1.1
+        version: 8.1.1
       tough-cookie:
         specifier: 6.1.0
         version: 6.1.0
@@ -1972,8 +1972,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.1.0:
-    resolution: {integrity: sha512-0QsCa04wk0hddEWM4hSNMtgewhgvFTW+KzMKJzsSIGO2/snEWyaD9s72p9Is8SXHvbd6sxjInzzT39/yxOWTTw==}
+  tar@8.1.1:
+    resolution: {integrity: sha512-PKbN6g5KthXDjceiEVoYuwBoa0rZmZL6McGUgGwypU/kS8YEiZdY4ySgvx1y0g/zS4JP9OR5vQMFnfKnf0FyiA==}
     engines: {node: '>=22'}
 
   taskkill@5.0.0:
@@ -3633,7 +3633,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.1.0: {}
+  tar@8.1.1: {}
 
   taskkill@5.0.0:
     dependencies:
