@@ -27,7 +27,10 @@ describe('Unit: Tasks > Major Update > Data', function () {
             '/var/www/ghost/versions/2.0.0/node_modules/knex': knexMock,
             '/var/www/ghost/versions/2.0.0/node_modules/gscan': gscanMock,
             '/var/www/ghost/versions/3.0.0/node_modules/knex': knexMock,
-            '/var/www/ghost/versions/3.0.0/node_modules/gscan': gscanMock
+            '/var/www/ghost/versions/3.0.0/node_modules/gscan': gscanMock,
+            '/var/www/ghost/versions/7.0.0/node_modules/knex': knexMock,
+            '/var/www/ghost/versions/7.0.0/node_modules/gscan': gscanMock,
+            '/var/www/ghost/versions/7.0.0/node_modules/better-sqlite3': {'@noCallThru': true}
         });
     });
 
@@ -55,9 +58,9 @@ describe('Unit: Tasks > Major Update > Data', function () {
 
     it('sqlite3: success', async function () {
         connection.raw
-            .withArgs('SELECT value FROM settings WHERE `key` = "active_theme";')
+            .withArgs("SELECT value FROM settings WHERE `key` = 'active_theme';")
             .resolves([{value: 'casper'}]);
-        connection.raw.withArgs('SELECT uuid FROM posts WHERE `slug` = "v2-demo-post";').resolves([{uuid: 'uuid'}]);
+        connection.raw.withArgs("SELECT uuid FROM posts WHERE `slug` = 'v2-demo-post';").resolves([{uuid: 'uuid'}]);
 
         gscanMock.check.resolves({unformatted: true});
         gscanMock.format.returns({formatted: true});
@@ -86,13 +89,54 @@ describe('Unit: Tasks > Major Update > Data', function () {
         expect(gscanMock.format.calledOnce).to.be.true;
 
         expect(knexMock.calledOnce).to.be.true;
+        expect(knexMock.firstCall.args[0].client).to.eql('sqlite3');
+    });
+
+    it('sqlite3: uses better-sqlite3 when the new version ships it', async function () {
+        connection.raw
+            .withArgs("SELECT value FROM settings WHERE `key` = 'active_theme';")
+            .resolves([{value: 'casper'}]);
+        connection.raw.withArgs("SELECT uuid FROM posts WHERE `slug` = 'v2-demo-post';").resolves([]);
+
+        gscanMock.check.resolves({unformatted: true});
+        gscanMock.format.returns({formatted: true});
+
+        const database = {
+            client: 'sqlite3',
+            connection: {filename: '/var/www/ghost/content/data/ghost-local.db'}
+        };
+
+        const response = await data({
+            database,
+            dir: '/var/www/ghost/',
+            versionFolder: 'versions/7.0.0/',
+            version: '7.0.0'
+        });
+
+        expect(response.gscanReport.formatted).to.be.true;
+        expect(response.demoPost).to.be.undefined;
+
+        expect(knexMock.calledOnce).to.be.true;
+        expect(knexMock.firstCall.args[0]).to.eql({
+            client: 'better-sqlite3',
+            connection: {filename: '/var/www/ghost/content/data/ghost-local.db'},
+            useNullAsDefault: true
+        });
+        expect(database.client).to.eql('sqlite3');
+
+        expect(connection.destroy.calledOnce).to.be.true;
+        expect(
+            gscanMock.check.calledWithExactly('/var/www/ghost/versions/7.0.0/content/themes/casper', {
+                checkVersion: 'v7'
+            })
+        ).to.be.true;
     });
 
     it('mysql: success', async function () {
         connection.raw
-            .withArgs('SELECT value FROM settings WHERE `key` = "active_theme";')
+            .withArgs("SELECT value FROM settings WHERE `key` = 'active_theme';")
             .resolves([[{value: 'not-casper'}]]);
-        connection.raw.withArgs('SELECT uuid FROM posts WHERE `slug` = "v2-demo-post";').resolves([[{uuid: 'uuid'}]]);
+        connection.raw.withArgs("SELECT uuid FROM posts WHERE `slug` = 'v2-demo-post';").resolves([[{uuid: 'uuid'}]]);
 
         gscanMock.check.resolves({unformatted: true});
         gscanMock.format.returns({formatted: true});
@@ -122,9 +166,9 @@ describe('Unit: Tasks > Major Update > Data', function () {
 
     it('fails', async function () {
         connection.raw
-            .withArgs('SELECT value FROM settings WHERE `key` = "active_theme";')
+            .withArgs("SELECT value FROM settings WHERE `key` = 'active_theme';")
             .resolves([[{value: 'casper'}]]);
-        connection.raw.withArgs('SELECT uuid FROM posts WHERE `slug` = "v2-demo-post";').resolves([[{uuid: 'uuid'}]]);
+        connection.raw.withArgs("SELECT uuid FROM posts WHERE `slug` = 'v2-demo-post';").resolves([[{uuid: 'uuid'}]]);
 
         gscanMock.check.rejects(new Error('oops'));
 
