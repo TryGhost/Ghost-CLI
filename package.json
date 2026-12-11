@@ -71,7 +71,7 @@
     "tar": "8.1.5",
     "tough-cookie": "6.1.0",
     "which": "7.0.0",
-    "yargs": "18.2.0",
+    "yargs": "18.2.1",
     "yarn": "1.22.22"
   },
   "devDependencies": {
