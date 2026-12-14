@@ -110,7 +110,13 @@ describe('Unit: Mysql extension', function () {
 
             await instance.canConnect(ctx, {user: 'someuser', password: 'somepass', database: 'testing'});
             expect(createConnectionStub.calledOnce).to.be.true;
-            expect(createConnectionStub.calledWithExactly({user: 'someuser', password: 'somepass'})).to.be.true;
+            expect(
+                createConnectionStub.calledWithExactly({
+                    allowPublicKeyRetrieval: true,
+                    user: 'someuser',
+                    password: 'somepass'
+                })
+            ).to.be.true;
             expect(connectStub.calledOnce).to.be.true;
             expect(getServerVersion.calledOnce).to.be.true;
             expect(ctx.mysql).to.not.exist;
@@ -131,7 +137,13 @@ describe('Unit: Mysql extension', function () {
 
             await instance.canConnect(ctx, {user: 'someuser', password: 'somepass', database: 'testing'});
             expect(createConnectionStub.calledOnce).to.be.true;
-            expect(createConnectionStub.calledWithExactly({user: 'someuser', password: 'somepass'})).to.be.true;
+            expect(
+                createConnectionStub.calledWithExactly({
+                    allowPublicKeyRetrieval: true,
+                    user: 'someuser',
+                    password: 'somepass'
+                })
+            ).to.be.true;
             expect(connectStub.calledOnce).to.be.true;
             expect(getServerVersion.calledOnce).to.be.true;
             expect(ctx.mysql.version).to.exist;
@@ -154,7 +166,13 @@ describe('Unit: Mysql extension', function () {
             } catch (error) {
                 expect(error).to.be.an.instanceof(errors.SystemError);
                 expect(createConnectionStub.calledOnce).to.be.true;
-                expect(createConnectionStub.calledWithExactly({user: 'someuser', password: 'somepass'})).to.be.true;
+                expect(
+                    createConnectionStub.calledWithExactly({
+                        allowPublicKeyRetrieval: true,
+                        user: 'someuser',
+                        password: 'somepass'
+                    })
+                ).to.be.true;
                 expect(connectStub.calledOnce).to.be.true;
                 expect(getServerVersion.calledOnce).to.be.true;
                 return;
@@ -262,7 +280,13 @@ describe('Unit: Mysql extension', function () {
             });
 
             expect(createConnectionStub.calledOnce).to.be.true;
-            expect(createConnectionStub.calledWithExactly({user: 'someuser', password: 'somepass'})).to.be.true;
+            expect(
+                createConnectionStub.calledWithExactly({
+                    allowPublicKeyRetrieval: true,
+                    user: 'someuser',
+                    password: 'somepass'
+                })
+            ).to.be.true;
             expect(connectStub.calledOnce).to.be.true;
             expect(endStub.calledOnce).to.be.true;
             expect(getServerVersion.calledOnce).to.be.true;
@@ -289,7 +313,13 @@ describe('Unit: Mysql extension', function () {
             });
 
             expect(createConnectionStub.calledOnce).to.be.true;
-            expect(createConnectionStub.calledWithExactly({user: 'someuser', password: 'somepass'})).to.be.true;
+            expect(
+                createConnectionStub.calledWithExactly({
+                    allowPublicKeyRetrieval: true,
+                    user: 'someuser',
+                    password: 'somepass'
+                })
+            ).to.be.true;
             expect(connectStub.calledOnce).to.be.true;
             expect(endStub.calledOnce).to.be.true;
             expect(getServerVersion.calledOnce).to.be.true;
