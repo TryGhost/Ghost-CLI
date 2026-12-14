@@ -123,7 +123,9 @@ class MySQLExtension extends Extension {
     }
 
     async canConnect(ctx, dbconfig) {
-        this.connection = mysql.createConnection(omit(dbconfig, 'database'));
+        // mysql2 >= 3.26 refuses to fetch the server's RSA key over a non-TLS connection by default,
+        // which breaks caching_sha2_password logins (MySQL 8's default) whenever the server's auth cache is cold
+        this.connection = mysql.createConnection({allowPublicKeyRetrieval: true, ...omit(dbconfig, 'database')});
 
         try {
             await new Promise((resolve, reject) => {

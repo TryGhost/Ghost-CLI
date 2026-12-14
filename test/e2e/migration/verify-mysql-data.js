@@ -76,7 +76,8 @@ function actual(dataType, value) {
         database: process.env.MYSQL_DATABASE || 'ghost',
         dateStrings: true,
         supportBigNumbers: true,
-        bigNumberStrings: true
+        bigNumberStrings: true,
+        allowPublicKeyRetrieval: true
     });
 
     const tables = sqlite
