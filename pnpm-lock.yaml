@@ -231,8 +231,8 @@ importers:
         specifier: 1.14.3
         version: 1.14.3
       listr2:
-        specifier: 12.0.0
-        version: 12.0.0
+        specifier: 12.1.0
+        version: 12.1.0
       lodash:
         specifier: 4.18.1
         version: 4.18.1
@@ -1474,8 +1474,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  listr2@12.0.0:
-    resolution: {integrity: sha512-hvxmSlC5GiN+ipx0HmZAgJBZddBf9NRQrfX6jmAbrCTlmso84hAeWo82ipPah/bkUyXlZSuDTEy5GGPk5IxupA==}
+  listr2@12.1.0:
+    resolution: {integrity: sha512-LuRHHFs8CxYqyiKtCno5sbKnYptxXcZ0InsEXNMilsjsV8zt4l4RCHBgmUtwqFxjHxfOFCEm/gvOaU30CjxO5Q==}
     engines: {node: ^22.24.0 || ^24.24.0 || >=26.15.0}
 
   load-json-file@4.0.0:
@@ -3098,7 +3098,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  listr2@12.0.0:
+  listr2@12.1.0:
     dependencies:
       cli-truncate: 6.2.0
       signal-exit: 4.1.0
