@@ -1,9 +1,11 @@
 const sinon = require('sinon');
 
-const sysinfo = require('systeminformation');
+const proxyquire = require('proxyquire').noCallThru();
+
+const sysinfo = {osInfo() {}, services() {}};
 const {SystemError} = require('../../../../../lib/errors');
 
-const systemStack = require('../../../../../lib/commands/doctor/checks/system-stack');
+const systemStack = proxyquire('../../../../../lib/commands/doctor/checks/system-stack', {systeminformation: sysinfo});
 
 describe('Unit: Doctor Checks > systemStack', function () {
     afterEach(() => {

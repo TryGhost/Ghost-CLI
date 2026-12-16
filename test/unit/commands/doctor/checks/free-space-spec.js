@@ -1,9 +1,11 @@
 const sinon = require('sinon');
 
-const sysinfo = require('systeminformation');
+const proxyquire = require('proxyquire').noCallThru();
+
+const sysinfo = {fsSize() {}};
 const {SystemError} = require('../../../../../lib/errors');
 
-const check = require('../../../../../lib/commands/doctor/checks/free-space');
+const check = proxyquire('../../../../../lib/commands/doctor/checks/free-space', {systeminformation: sysinfo});
 
 describe('Unit: Doctor Checks > Free Space', function () {
     afterEach(() => {
