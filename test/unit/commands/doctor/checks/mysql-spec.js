@@ -1,10 +1,12 @@
 const sinon = require('sinon');
 const configStub = require('../../../../utils/config-stub');
 
-const sysinfo = require('systeminformation');
+const proxyquire = require('proxyquire').noCallThru();
+
+const sysinfo = {services() {}};
 const {SystemError} = require('../../../../../lib/errors');
 
-const mysqlCheck = require('../../../../../lib/commands/doctor/checks/mysql');
+const mysqlCheck = proxyquire('../../../../../lib/commands/doctor/checks/mysql', {systeminformation: sysinfo});
 
 describe('Unit: Doctor Checks > mysql', function () {
     afterEach(() => {

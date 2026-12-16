@@ -546,7 +546,7 @@ describe('Unit: System', function () {
     it('loadOsInfo returns if info already loaded', async function () {
         const osInfo = sinon.stub().rejects();
         const System = proxyquire(modulePath, {
-            'systeminformation/lib/osinfo': {osInfo}
+            'systeminformation/os-info': {osInfo}
         });
 
         const sys = new System({}, []);
@@ -559,7 +559,7 @@ describe('Unit: System', function () {
     it('loadOsInfo loads operating system information', async function () {
         const osInfo = sinon.stub().resolves({distro: 'Windows', release: '10'});
         const System = proxyquire(modulePath, {
-            'systeminformation/lib/osinfo': {osInfo}
+            'systeminformation/os-info': {osInfo}
         });
 
         const sys = new System({}, []);

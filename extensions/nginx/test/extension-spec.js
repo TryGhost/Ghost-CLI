@@ -8,7 +8,6 @@ const configStub = require('../../../test/utils/config-stub');
 
 // Proxied things
 const fs = require('node:fs');
-const sysinfo = require('systeminformation');
 const migrations = require('../migrations');
 
 const Nginx = require(modulePath);
@@ -805,8 +804,9 @@ describe('Unit: Extensions > Nginx', function () {
     });
 
     it('isSupported fn', async function () {
-        const services = sinon.stub(sysinfo, 'services').resolves([{name: 'nginx'}]);
-        const inst = new Nginx({}, {}, {}, '/some/dir');
+        const services = sinon.stub().resolves([{name: 'nginx'}]);
+        const ProxiedNginx = proxyquire(modulePath, {systeminformation: {services}});
+        const inst = new ProxiedNginx({}, {}, {}, '/some/dir');
 
         expect(await inst.isSupported()).to.be.true;
         expect(services.calledOnce).to.be.true;
