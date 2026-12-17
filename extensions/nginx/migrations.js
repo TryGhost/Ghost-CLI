@@ -27,6 +27,8 @@ const apLocationBlock = /^[ \t]*location [^{\n]*\{[^}]*ap\.ghost\.org[^}]*\}/gm;
 const AP_HOST_HEADER = 'proxy_set_header Host $http_host;';
 const AP_FORWARDED_HOST_HEADER = 'proxy_set_header X-Forwarded-Host $http_host;';
 const AP_HOST_HEADER_LINE = /^[ \t]*proxy_set_header Host \$http_host;\n/m;
+// An active X-Forwarded-Host directive, not a commented-out one
+const AP_FORWARDED_HOST_DIRECTIVE = /^[ \t]*proxy_set_header X-Forwarded-Host \$http_host;/m;
 
 function migrateSSL(ctx, migrateTask) {
     const acme = require('./acme');
@@ -242,7 +244,7 @@ async function migrateActivityPubForwardedHost(ctx, migrateTask) {
     try {
         for (const {file, contents} of configs) {
             const updated = contents.replace(apLocationBlock, block =>
-                block.includes(AP_FORWARDED_HOST_HEADER)
+                AP_FORWARDED_HOST_DIRECTIVE.test(block)
                     ? // Already sends X-Forwarded-Host (edited by hand), so only drop the Host header
                       block.replace(AP_HOST_HEADER_LINE, '')
                     : block.replace(AP_HOST_HEADER, AP_FORWARDED_HOST_HEADER)

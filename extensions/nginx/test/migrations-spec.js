@@ -640,6 +640,26 @@ describe('Unit: Extensions > Nginx > Migrations', function () {
             expect(ext.template.args[0][0]).to.equal(newConf);
         });
 
+        it('rewrites the Host header when X-Forwarded-Host is only commented out', async function () {
+            const ext = getExtension();
+            const commented = conf([
+                '        # proxy_set_header X-Forwarded-Host $http_host;',
+                '        proxy_set_header Host $http_host;'
+            ]);
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: file => !file.includes('-ssl'), readFileSync: () => commented}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip: sinon.stub()});
+
+            expect(ext.template.args[0][0]).to.equal(
+                conf([
+                    '        # proxy_set_header X-Forwarded-Host $http_host;',
+                    '        proxy_set_header X-Forwarded-Host $http_host;'
+                ])
+            );
+        });
+
         it('restores the original config if nginx rejects the new one', async function () {
             const ext = getExtension();
             ext.ui.sudo.rejects(new Error('bad config'));
