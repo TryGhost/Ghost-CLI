@@ -507,4 +507,158 @@ describe('Unit: Extensions > Nginx > Migrations', function () {
             expect(restartNginx.calledOnce).to.be.true;
         });
     });
+
+    describe('migrateActivityPubForwardedHost', function () {
+        function apLocation(path, hostHeader) {
+            return [
+                `    location ~ ${path} {`,
+                '        proxy_set_header X-Real-IP $remote_addr;',
+                ...hostHeader,
+                '        proxy_ssl_server_name on;',
+                '        set $activitypub_upstream https://ap.ghost.org;',
+                '        proxy_pass $activitypub_upstream;',
+                '    }'
+            ];
+        }
+
+        const ghostLocation = [
+            '    location / {',
+            '        proxy_set_header Host $http_host;',
+            '        proxy_pass http://127.0.0.1:2368;',
+            '    }'
+        ];
+
+        function conf(hostHeader) {
+            return [
+                'server {',
+                ...apLocation('/.ghost/activitypub/*', hostHeader),
+                '',
+                ...apLocation('/.well-known/(webfinger|nodeinfo|atproto-did)', hostHeader),
+                '',
+                ...ghostLocation,
+                '}',
+                ''
+            ].join('\n');
+        }
+
+        const oldConf = conf(['        proxy_set_header Host $http_host;']);
+        const newConf = conf(['        proxy_set_header X-Forwarded-Host $http_host;']);
+
+        function getExtension() {
+            return {
+                template: sinon.stub().resolves(),
+                restartNginx: sinon.stub().resolves(),
+                ui: {sudo: sinon.stub().resolves()}
+            };
+        }
+
+        it('skips if the configs no longer send the Host header to ap.ghost.org', async function () {
+            const skip = sinon.stub();
+            const ext = getExtension();
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: () => true, readFileSync: () => newConf}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip});
+
+            expect(skip.calledOnce).to.be.true;
+            expect(ext.template.called).to.be.false;
+            expect(ext.restartNginx.called).to.be.false;
+        });
+
+        it('skips if no nginx config exists for this domain', async function () {
+            const skip = sinon.stub();
+            const ext = getExtension();
+            const readFileSync = sinon.stub();
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: () => false, readFileSync}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip});
+
+            expect(skip.calledOnce).to.be.true;
+            expect(readFileSync.called).to.be.false;
+            expect(ext.template.called).to.be.false;
+        });
+
+        it('rewrites only the ActivityPub locations, then tests and reloads nginx', async function () {
+            const skip = sinon.stub();
+            const ext = getExtension();
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: () => true, readFileSync: () => oldConf}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip});
+
+            expect(skip.called).to.be.false;
+            expect(ext.template.calledTwice).to.be.true;
+            expect(ext.template.args[0]).to.deep.equal([
+                newConf,
+                'nginx config',
+                'ghost.org.conf',
+                '/etc/nginx/sites-available'
+            ]);
+            expect(ext.template.args[1][0]).to.equal(newConf);
+            expect(ext.template.args[1][2]).to.equal('ghost.org-ssl.conf');
+            // the Ghost location keeps its Host header
+            expect(newConf).to.include(ghostLocation.join('\n'));
+
+            expect(ext.ui.sudo.calledOnceWithExactly(['nginx', '-t'])).to.be.true;
+            expect(ext.restartNginx.calledOnce).to.be.true;
+        });
+
+        it('rewrites configs that still use the literal upstream', async function () {
+            const ext = getExtension();
+            const legacy = oldConf.replace(
+                /set \$activitypub_upstream https:\/\/ap\.ghost\.org;\n\s*proxy_pass \$activitypub_upstream;/g,
+                'proxy_pass https://ap.ghost.org;'
+            );
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: file => !file.includes('-ssl'), readFileSync: () => legacy}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip: sinon.stub()});
+
+            expect(ext.template.calledOnce).to.be.true;
+            const [written] = ext.template.args[0];
+            expect(written.match(/X-Forwarded-Host/g)).to.have.length(2);
+            expect(written.match(/proxy_set_header Host \$http_host;/g)).to.have.length(1);
+        });
+
+        it('only drops the Host header from a location that already sends X-Forwarded-Host', async function () {
+            const ext = getExtension();
+            const both = conf([
+                '        proxy_set_header Host $http_host;',
+                '        proxy_set_header X-Forwarded-Host $http_host;'
+            ]);
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: file => !file.includes('-ssl'), readFileSync: () => both}
+            });
+
+            await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip: sinon.stub()});
+
+            expect(ext.template.args[0][0]).to.equal(newConf);
+        });
+
+        it('restores the original config if nginx rejects the new one', async function () {
+            const ext = getExtension();
+            ext.ui.sudo.rejects(new Error('bad config'));
+            const migrate = proxyquire(modulePath, {
+                'node:fs': {existsSync: file => !file.includes('-ssl'), readFileSync: () => oldConf}
+            });
+
+            try {
+                await migrate.migrateActivityPubForwardedHost.call(ext, context, {skip: sinon.stub()});
+                expect(false, 'should have errored').to.be.true;
+            } catch (error) {
+                expect(error).to.be.an.instanceof(cli.errors.CliError);
+                expect(error.options.err.message).to.equal('bad config');
+            }
+
+            expect(ext.template.calledTwice).to.be.true;
+            expect(ext.template.args[0][0]).to.equal(newConf);
+            expect(ext.template.args[1][0]).to.equal(oldConf);
+            expect(ext.restartNginx.called).to.be.false;
+        });
+    });
 });
