@@ -85,8 +85,8 @@ describe('Unit: Commands > Stop', function () {
         });
 
         it('sets argv.local based on the process manager (local)', async function () {
-            const error = new Error('stopError');
-            const isRunning = sinon.stub().throws(error);
+            const stopError = new Error('stopError');
+            const isRunning = sinon.stub().throws(stopError);
 
             const getInstance = sinon.stub().returns({isRunning, isLocal: true});
             const Command = proxyquire(modulePath, {'../utils/get-instance': getInstance});
@@ -94,17 +94,19 @@ describe('Unit: Commands > Stop', function () {
             const cmd = new Command();
             const argv = {};
 
+            let caught;
             try {
                 await cmd.run(argv);
-            } catch (error) {
-                expect(error).to.equal(error);
-                expect(argv.local).to.be.true;
+            } catch (err) {
+                caught = err;
             }
+            expect(caught).to.equal(stopError);
+            expect(argv.local).to.be.true;
         });
 
         it('sets argv.local based on the process manager (not local)', async function () {
-            const error = new Error('stopError');
-            const isRunning = sinon.stub().throws(error);
+            const stopError = new Error('stopError');
+            const isRunning = sinon.stub().throws(stopError);
 
             const getInstance = sinon.stub().returns({isRunning, isLocal: false});
             const Command = proxyquire(modulePath, {'../utils/get-instance': getInstance});
@@ -112,12 +114,14 @@ describe('Unit: Commands > Stop', function () {
             const cmd = new Command();
             const argv = {};
 
+            let caught;
             try {
                 await cmd.run(argv);
-            } catch (error) {
-                expect(error).to.equal(error);
-                expect(argv.local).to.be.false;
+            } catch (err) {
+                caught = err;
             }
+            expect(caught).to.equal(stopError);
+            expect(argv.local).to.be.false;
         });
     });
 
