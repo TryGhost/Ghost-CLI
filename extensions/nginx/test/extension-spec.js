@@ -56,7 +56,7 @@ describe('Unit: Extensions > Nginx', function () {
         const migrateStub = sinon.stub(migrations, 'migrateSSL');
         const result = inst.migrations();
 
-        expect(result).to.have.length(4);
+        expect(result).to.have.length(5);
         const [task] = result;
 
         expect(task.before).to.equal('1.2.0');
@@ -123,6 +123,24 @@ describe('Unit: Extensions > Nginx', function () {
 
         expect(task.before).to.equal('1.35.0');
         expect(task.title).to.equal('Adding the Bluesky handle route to nginx config');
+
+        task.task();
+        expect(migrateStub.calledOnce).to.be.true;
+
+        inst.system.platform = {linux: false};
+        expect(task.skip()).to.be.true;
+
+        inst.system.platform = {linux: true};
+        expect(task.skip()).to.be.false;
+    });
+
+    it('migrations hook (ActivityPub forwarded host)', function () {
+        const inst = new Nginx({}, {}, {}, '/some/dir');
+        const migrateStub = sinon.stub(migrations, 'migrateActivityPubForwardedHost');
+        const [, , , , task] = inst.migrations();
+
+        expect(task.before).to.equal('1.36.0');
+        expect(task.title).to.equal('Updating ActivityPub Host header in nginx config');
 
         task.task();
         expect(migrateStub.calledOnce).to.be.true;

@@ -45,6 +45,12 @@ class NginxExtension extends Extension {
                 title: 'Adding the Bluesky handle route to nginx config',
                 skip: () => !this.system.platform.linux,
                 task: migrations.migrateAtprotoDidRoute.bind(this)
+            },
+            {
+                before: '1.36.0',
+                title: 'Updating ActivityPub Host header in nginx config',
+                skip: () => !this.system.platform.linux,
+                task: migrations.migrateActivityPubForwardedHost.bind(this)
             }
         ];
     }

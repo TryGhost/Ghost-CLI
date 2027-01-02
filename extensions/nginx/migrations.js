@@ -22,6 +22,14 @@ const NEW_WELL_KNOWN_LOCATION = 'location ~ /.well-known/(webfinger|nodeinfo|atp
 // An unescaped "." matches any character in a sed pattern
 const OLD_WELL_KNOWN_PATTERN = OLD_WELL_KNOWN_LOCATION.replace('.', '\\.');
 
+// A location block that proxies to ap.ghost.org, and the Host header Ghost-CLI < 1.36.0 sent in it
+const apLocationBlock = /^[ \t]*location [^{\n]*\{[^}]*ap\.ghost\.org[^}]*\}/gm;
+const AP_HOST_HEADER = 'proxy_set_header Host $http_host;';
+const AP_FORWARDED_HOST_HEADER = 'proxy_set_header X-Forwarded-Host $http_host;';
+const AP_HOST_HEADER_LINE = /^[ \t]*proxy_set_header Host \$http_host;\n/m;
+// An active X-Forwarded-Host directive, not a commented-out one
+const AP_FORWARDED_HOST_DIRECTIVE = /^[ \t]*proxy_set_header X-Forwarded-Host \$http_host;/m;
+
 function migrateSSL(ctx, migrateTask) {
     const acme = require('./acme');
 
@@ -209,9 +217,62 @@ async function migrateAtprotoDidRoute(ctx, migrateTask) {
     await this.restartNginx();
 }
 
+/**
+ * Ghost-CLI < 1.36.0 sent the site's own domain as the Host header to ap.ghost.org. Requests
+ * to the hosted ActivityPub service have to carry ap.ghost.org as their Host so they can be
+ * routed by a proxy in front of it, with the site's domain in X-Forwarded-Host instead.
+ * Rewrite the ActivityPub locations of any existing config to do that. The Host header of
+ * every other location is left alone.
+ */
+async function migrateActivityPubForwardedHost(ctx, migrateTask) {
+    const {hostname} = url.parse(ctx.instance.config.get('url'));
+    const sitesAvailable = path.join(nginxConfigPath, 'sites-available');
+
+    const hasOldHeader = block => block.includes(AP_HOST_HEADER);
+
+    const configs = [`${hostname}.conf`, `${hostname}-ssl.conf`]
+        .filter(file => fs.existsSync(path.join(sitesAvailable, file)))
+        .map(file => ({file, contents: fs.readFileSync(path.join(sitesAvailable, file), {encoding: 'utf8'})}))
+        .filter(({contents}) => (contents.match(apLocationBlock) || []).some(hasOldHeader));
+
+    if (!configs.length) {
+        return migrateTask.skip('Nginx config does not need updating');
+    }
+
+    const write = ({file, contents}) => this.template(contents, 'nginx config', file, sitesAvailable);
+
+    try {
+        for (const {file, contents} of configs) {
+            const updated = contents.replace(apLocationBlock, block =>
+                AP_FORWARDED_HOST_DIRECTIVE.test(block)
+                    ? // Already sends X-Forwarded-Host (edited by hand), so only drop the Host header
+                      block.replace(AP_HOST_HEADER_LINE, '')
+                    : block.replace(AP_HOST_HEADER, AP_FORWARDED_HOST_HEADER)
+            );
+
+            await write({file, contents: updated});
+        }
+
+        await this.ui.sudo([nginxProgramName, '-t']);
+    } catch (error) {
+        // Put the originals back so a partial or invalid rewrite can't take the site down
+        for (const config of configs) {
+            await write(config);
+        }
+
+        throw new cli.errors.CliError({
+            message: 'Failed to update the ActivityPub section of your nginx config.',
+            err: error
+        });
+    }
+
+    await this.restartNginx();
+}
+
 module.exports = {
     migrateSSL: migrateSSL,
     migrateActivityPubDns: migrateActivityPubDns,
     migrateXForwardedFor: migrateXForwardedFor,
-    migrateAtprotoDidRoute: migrateAtprotoDidRoute
+    migrateAtprotoDidRoute: migrateAtprotoDidRoute,
+    migrateActivityPubForwardedHost: migrateActivityPubForwardedHost
 };
