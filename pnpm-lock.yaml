@@ -267,8 +267,8 @@ importers:
         specifier: 1.3.1
         version: 1.3.1
       systeminformation:
-        specifier: 6.7.0
-        version: 6.7.0
+        specifier: 6.7.1
+        version: 6.7.1
       tail:
         specifier: 2.2.6
         version: 2.2.6
@@ -1936,8 +1936,8 @@ packages:
   symlink-or-copy@1.3.1:
     resolution: {integrity: sha512-0K91MEXFpBUaywiwSSkmKjnGcasG/rVBXFLJz5DrgGabpYD6N+3yZrfD6uUIfpuTu65DZLHi7N8CizHc07BPZA==}
 
-  systeminformation@6.7.0:
-    resolution: {integrity: sha512-JrNvvwid4a9IsfMXNphGVFhgX78P5z82gH22Lqf9Hyf9Ac4Oq/EeLLsgkoLdxZXzG+CnS9mjGEISCBFG+x00rQ==}
+  systeminformation@6.7.1:
+    resolution: {integrity: sha512-bleINg8ZuEK0GwwMSChTfPvAZ2IwCFBG/GiHE+/nCxY4iCludKjR/LHCx5TpM7i3MylOkRRtxwsgUC4TqbfdCQ==}
     engines: {node: '>=20.0.0'}
     os: [darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android]
     hasBin: true
@@ -3572,7 +3572,7 @@ snapshots:
 
   symlink-or-copy@1.3.1: {}
 
-  systeminformation@6.7.0: {}
+  systeminformation@6.7.1: {}
 
   tagged-tag@1.0.0: {}
 
